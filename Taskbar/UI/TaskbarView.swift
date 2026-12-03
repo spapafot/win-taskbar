@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The bar: Start on the left, then the app buttons, the tray on the right.
-/// Right-clicking anywhere but an app button opens the Taskbar menu, the same one Start opens.
+/// Start opens the Start menu. Right-clicking anywhere but an app button, Start included, opens
+/// the Taskbar menu, as right-clicking Start does on Windows.
 struct TaskbarView: View {
   let appState: AppState
   let settings: TaskbarSettings
@@ -13,7 +14,7 @@ struct TaskbarView: View {
   var body: some View {
     let metrics = TaskbarMetrics(iconSize: settings.iconSize, barHeight: settings.barHeight)
     HStack(spacing: 4) {
-      StartButtonView(metrics: metrics, isPaused: settings.isPaused, actions: actions)
+      StartButtonView(metrics: metrics, actions: actions)
       TaskbarAppsView(apps: apps, metrics: metrics)
       SystemTrayView(appState: appState, actions: actions)
     }

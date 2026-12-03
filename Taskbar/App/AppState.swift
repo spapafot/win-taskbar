@@ -36,6 +36,7 @@ final class AppState {
 
 /// Actions the UI can trigger. Implemented by AppDelegate.
 struct TaskbarActions {
+  let toggleStartMenu: () -> Void
   let openDiagnostics: () -> Void
   let openSettings: () -> Void
   let togglePause: () -> Void

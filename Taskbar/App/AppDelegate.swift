@@ -22,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var appliedHidesSystemDock: Bool?
   private var taskbarController: TaskbarWindowController?
   private var taskbarApps: TaskbarAppsModel?
+  private var startMenu: StartMenuController?
   private var axThread: AXThread?
   private var workAreaManager: WorkAreaManager?
 
@@ -45,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       manager.perform(action, on: windowID, completion: completion)
     }
     taskbarApps = apps
+    startMenu = StartMenuController(apps: apps, actions: actions)
     taskbarController = TaskbarWindowController { [appState, settings] in
       TaskbarView(appState: appState, settings: settings, apps: apps, actions: actions)
     }
@@ -267,6 +269,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   private func makeActions() -> TaskbarActions {
     TaskbarActions(
+      toggleStartMenu: { [weak self] in self?.startMenu?.toggle() },
       openDiagnostics: { [weak self] in self?.showDiagnostics() },
       openSettings: { [weak self] in self?.showSettings() },
       togglePause: { [weak self] in self?.settings.isPaused.toggle() },

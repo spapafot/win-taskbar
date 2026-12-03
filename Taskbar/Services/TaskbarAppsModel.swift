@@ -180,6 +180,42 @@ final class TaskbarAppsModel {
     launcher.showInFinder(item)
   }
 
+  // MARK: Start menu
+
+  /// Opens an app from the Start menu. A running copy comes forward instead of a second launch.
+  func open(_ application: InstalledApplication) {
+    launcher.open(item(for: application))
+  }
+
+  /// Reads `items`, so views using it update when the pin changes.
+  func isPinned(_ application: InstalledApplication) -> Bool {
+    items.contains { $0.id == application.id && $0.isPinned }
+  }
+
+  func togglePin(_ application: InstalledApplication) {
+    togglePin(item(for: application))
+  }
+
+  func showInFinder(_ application: InstalledApplication) {
+    launcher.showInFinder(item(for: application))
+  }
+
+  /// The bar's button for the app when it has one (it knows the running copies), otherwise an
+  /// item for the copy on disk.
+  private func item(for application: InstalledApplication) -> TaskbarItem {
+    items.first { $0.id == application.id }
+      ?? TaskbarItem(
+        id: application.id,
+        name: application.name,
+        bundleIdentifier: application.bundleIdentifier,
+        url: application.url,
+        isPinned: false,
+        pids: [],
+        isActive: false,
+        isLaunching: false
+      )
+  }
+
   // MARK: Window actions
 
   private func perform(

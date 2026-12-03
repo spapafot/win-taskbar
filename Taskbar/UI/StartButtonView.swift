@@ -1,18 +1,16 @@
 import SwiftUI
 
+/// Opens and closes the Start menu. Its right-click menu is the bar's Taskbar menu.
 struct StartButtonView: View {
   let metrics: TaskbarMetrics
-  let isPaused: Bool
   let actions: TaskbarActions
 
   @State private var isHovered = false
 
   var body: some View {
-    Menu {
-      TaskbarMenu(isPaused: isPaused, actions: actions)
-    } label: {
-      // The label fills the whole button so every click on it opens the menu, and the glyph
-      // follows the icon size. The borderless menu style shrank both to a small control.
+    Button(action: actions.toggleStartMenu) {
+      // The glyph follows the icon size, and the label fills the button so every click on it
+      // counts.
       Image(systemName: "square.grid.2x2.fill")
         .font(.system(size: metrics.iconSize * 0.75))
         .foregroundStyle(Color.windowsBlue)
@@ -23,10 +21,7 @@ struct StartButtonView: View {
         )
         .contentShape(Rectangle())
     }
-    .menuStyle(.button)
     .buttonStyle(.plain)
-    .menuIndicator(.hidden)
-    .fixedSize()
     .onHover { isHovered = $0 }
     .help("Start")
     // Otherwise VoiceOver reads the symbol name ("Grid 2x2").

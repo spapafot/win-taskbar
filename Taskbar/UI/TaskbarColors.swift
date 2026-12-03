@@ -9,3 +9,10 @@ extension Color {
   static let windowsBackgroundDark = Color(.sRGB, white: 0x20 / 255)
   static let windowsBackgroundLight = Color(.sRGB, white: 0xF3 / 255)
 }
+
+extension Color {
+  /// The Start menu body, a step lighter than the bar in dark mode and a step brighter in light
+  /// mode, as Windows 11's Start sits above its taskbar. Chosen by eye, not WinUI tokens.
+  static let startMenuBackgroundDark = Color(.sRGB, white: 0x2B / 255)
+  static let startMenuBackgroundLight = Color(.sRGB, white: 0xFB / 255)
+}
