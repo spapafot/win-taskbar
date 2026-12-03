@@ -1,0 +1,80 @@
+import AppKit
+
+/// The single source of app-level events from NSWorkspace, for both the bar and the work-area
+/// engine. It runs for the whole session, independent of Accessibility access.
+@MainActor
+final class ApplicationMonitor {
+  nonisolated enum Event: Sendable {
+    /// An app started launching. Only the bar uses it; AX is not ready this early.
+    case willLaunch
+    /// An app finished launching, quit, or was hidden or shown.
+    case applicationsChanged
+    case activated(pid_t)
+  }
+
+  var onEvent: ((Event) -> Void)?
+
+  private var tokens: [NSObjectProtocol] = []
+
+  func start() {
+    guard tokens.isEmpty else { return }
+    observe(NSWorkspace.willLaunchApplicationNotification) { _ in .willLaunch }
+    let listChanges: [Notification.Name] = [
+      NSWorkspace.didLaunchApplicationNotification,
+      NSWorkspace.didTerminateApplicationNotification,
+      NSWorkspace.didHideApplicationNotification,
+      NSWorkspace.didUnhideApplicationNotification,
+    ]
+    for name in listChanges {
+      observe(name) { _ in .applicationsChanged }
+    }
+    observe(NSWorkspace.didActivateApplicationNotification) { notification in
+      let key = NSWorkspace.applicationUserInfoKey
+      guard let app = notification.userInfo?[key] as? NSRunningApplication else { return nil }
+      return .activated(app.processIdentifier)
+    }
+  }
+
+  func stop() {
+    let center = NSWorkspace.shared.notificationCenter
+    for token in tokens {
+      center.removeObserver(token)
+    }
+    tokens.removeAll()
+  }
+
+  /// Apps that can own windows, for the engine. Background-only (`.prohibited`) processes are
+  /// skipped, and so are XPC services: WebKit and Virtualization helpers report `.accessory` but
+  /// own no windows and often do not answer AX, which costs a messaging timeout on every attempt.
+  func currentApplications() -> [AppContext] {
+    NSWorkspace.shared.runningApplications
+      .filter { app in
+        app.activationPolicy != .prohibited
+          && !app.isTerminated
+          && app.bundleURL?.pathExtension != "xpc"
+      }
+      .map { app in
+        AppContext(
+          pid: app.processIdentifier,
+          bundleIdentifier: app.bundleIdentifier,
+          name: app.localizedName ?? app.bundleIdentifier ?? "pid \(app.processIdentifier)",
+          isHidden: app.isHidden,
+          isRegular: app.activationPolicy == .regular
+        )
+      }
+  }
+
+  /// `makeEvent` runs on the posting thread (NSWorkspace posts on main); nil drops the event.
+  private func observe(
+    _ name: Notification.Name,
+    makeEvent: @escaping @Sendable (Notification) -> Event?
+  ) {
+    let center = NSWorkspace.shared.notificationCenter
+    let token = center.addObserver(forName: name, object: nil, queue: .main) {
+      [weak self] notification in
+      guard let event = makeEvent(notification) else { return }
+      MainActor.assumeIsolated { self?.onEvent?(event) }
+    }
+    tokens.append(token)
+  }
+}
