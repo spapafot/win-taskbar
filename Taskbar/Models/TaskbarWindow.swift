@@ -26,6 +26,8 @@ nonisolated enum TaskbarClickAction: Sendable, Equatable {
   case open
   /// The app's only window: restore it if minimized and bring it forward.
   case focus(TaskbarWindow)
+  /// The app's only window, already in front: minimize it, as Windows does.
+  case minimize(TaskbarWindow)
   /// Several windows: let the user pick one.
   case choose([TaskbarWindow])
 
@@ -34,6 +36,7 @@ nonisolated enum TaskbarClickAction: Sendable, Equatable {
     switch self {
     case .open: return "open"
     case .focus(let window): return "focus window \(window.id)"
+    case .minimize(let window): return "minimize window \(window.id)"
     case .choose(let windows): return "choose among \(windows.count) windows"
     }
   }
@@ -80,6 +83,9 @@ nonisolated enum TaskbarWindowList {
   }
 
   /// Without a window list (no Accessibility access) every click behaves like the Dock.
+  /// Clicking the button of an app that is in front with its only window showing minimizes that
+  /// window, so clicking the same button toggles it like on Windows. A window that cannot be
+  /// minimized is just brought forward.
   static func clickAction(
     for item: TaskbarItem,
     windows: [TaskbarWindow],
@@ -88,7 +94,10 @@ nonisolated enum TaskbarWindowList {
     guard isWindowListAvailable, item.isRunning else { return .open }
     switch windows.count {
     case 0: return .open
-    case 1: return .focus(windows[0])
+    case 1:
+      let window = windows[0]
+      let isInFront = item.isActive && !window.isMinimized
+      return isInFront && window.canMinimize ? .minimize(window) : .focus(window)
     default: return .choose(windows)
     }
   }

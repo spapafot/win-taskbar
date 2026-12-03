@@ -87,8 +87,8 @@ final class TaskbarAppsModel {
 
   // MARK: Actions
 
-  /// Left click: one window comes forward, several open the chooser, none (or no window
-  /// list) opens the app like the Dock.
+  /// Left click: one window comes forward, or is minimized when it already is in front;
+  /// several open the chooser; none (or no window list) opens the app like the Dock.
   func click(_ item: TaskbarItem) {
     let action = TaskbarWindowList.clickAction(
       for: item,
@@ -102,6 +102,8 @@ final class TaskbarAppsModel {
       launcher.open(item)
     case .focus(let window):
       focus(window, of: item)
+    case .minimize(let window):
+      minimize(window)
     case .choose(let windows):
       WindowChooserMenu.present(
         windows: windows,

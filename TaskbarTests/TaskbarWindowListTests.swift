@@ -35,18 +35,24 @@ private func diagnostic(
   )
 }
 
-private func window(id: Int, pid: pid_t = 10, title: String = "Window") -> TaskbarWindow {
+private func window(
+  id: Int,
+  pid: pid_t = 10,
+  title: String = "Window",
+  isMinimized: Bool = false,
+  canMinimize: Bool = true
+) -> TaskbarWindow {
   TaskbarWindow(
     id: WindowID(rawValue: id),
     pid: pid,
     title: title,
-    isMinimized: false,
-    canMinimize: true,
+    isMinimized: isMinimized,
+    canMinimize: canMinimize,
     canClose: true
   )
 }
 
-private func item(pids: [pid_t]) -> TaskbarItem {
+private func item(pids: [pid_t], isActive: Bool = false) -> TaskbarItem {
   TaskbarItem(
     id: "com.app",
     name: "App",
@@ -54,7 +60,7 @@ private func item(pids: [pid_t]) -> TaskbarItem {
     url: URL(fileURLWithPath: "/Applications/App.app"),
     isPinned: false,
     pids: pids,
-    isActive: false,
+    isActive: isActive,
     isLaunching: false
   )
 }
@@ -156,6 +162,54 @@ struct TaskbarClickActionTests {
     )
 
     #expect(action == .focus(only))
+  }
+
+  @Test func shouldMinimizeTheOnlyWindowWhenItsAppIsInFront() {
+    let only = window(id: 1)
+
+    let action = TaskbarWindowList.clickAction(
+      for: item(pids: [10], isActive: true),
+      windows: [only],
+      isWindowListAvailable: true
+    )
+
+    #expect(action == .minimize(only))
+  }
+
+  @Test func shouldRestoreTheOnlyWindowWhenItIsMinimizedInTheActiveApp() {
+    let minimized = window(id: 1, isMinimized: true)
+
+    let action = TaskbarWindowList.clickAction(
+      for: item(pids: [10], isActive: true),
+      windows: [minimized],
+      isWindowListAvailable: true
+    )
+
+    #expect(action == .focus(minimized))
+  }
+
+  @Test func shouldFocusInsteadOfMinimizingAWindowThatCannotBeMinimized() {
+    let fixed = window(id: 1, canMinimize: false)
+
+    let action = TaskbarWindowList.clickAction(
+      for: item(pids: [10], isActive: true),
+      windows: [fixed],
+      isWindowListAvailable: true
+    )
+
+    #expect(action == .focus(fixed))
+  }
+
+  @Test func shouldStillOfferAChoiceForSeveralWindowsOfTheActiveApp() {
+    let windows = [window(id: 1), window(id: 2)]
+
+    let action = TaskbarWindowList.clickAction(
+      for: item(pids: [10], isActive: true),
+      windows: windows,
+      isWindowListAvailable: true
+    )
+
+    #expect(action == .choose(windows))
   }
 
   @Test func shouldOfferAChoiceForSeveralWindows() {
