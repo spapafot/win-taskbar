@@ -1,0 +1,10 @@
+# Xcode per-user state and build output
+xcuserdata/
+DerivedData/
+build/
+
+# macOS and editors
+.DS_Store
+*.swp
+*.swo
+*~
