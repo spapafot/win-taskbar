@@ -8,7 +8,7 @@ struct SystemTrayView: View {
   var body: some View {
     HStack(spacing: 8) {
       WorkAreaStatusView(status: appState.trayStatus, action: actions.openDiagnostics)
-      ClockView()
+      ClockView(action: actions.toggleCalendar)
     }
     .padding(.trailing, 6)
   }

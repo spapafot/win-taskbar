@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The bar: Start on the left, then the app buttons, the tray on the right.
+/// The bar: Start on the left, then the app buttons, the tray, and Show desktop at the right end.
 /// Start opens the Start menu. Right-clicking anywhere but an app button, Start included, opens
 /// the Taskbar menu, as right-clicking Start does on Windows.
 struct TaskbarView: View {
@@ -13,12 +13,16 @@ struct TaskbarView: View {
 
   var body: some View {
     let metrics = TaskbarMetrics(iconSize: settings.iconSize, barHeight: settings.barHeight)
-    HStack(spacing: 4) {
-      StartButtonView(metrics: metrics, actions: actions)
-      TaskbarAppsView(apps: apps, metrics: metrics)
-      SystemTrayView(appState: appState, actions: actions)
+    HStack(spacing: 0) {
+      HStack(spacing: 4) {
+        StartButtonView(metrics: metrics, actions: actions)
+        TaskbarAppsView(apps: apps, metrics: metrics)
+        SystemTrayView(appState: appState, actions: actions)
+      }
+      .padding(.leading, 6)
+      // No padding after it: the strip must reach the screen's corner.
+      ShowDesktopButton(action: actions.showDesktop)
     }
-    .padding(.horizontal, 6)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(colorScheme == .dark ? Color.windowsBackgroundDark : .windowsBackgroundLight)
     // Makes the empty parts of the bar respond to right-clicks too.

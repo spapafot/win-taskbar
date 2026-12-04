@@ -42,7 +42,13 @@ struct TaskbarAppsView: View {
   }
 
   private func iconView(_ item: TaskbarItem) -> AppIconView {
-    AppIconView(item: item, icon: apps.icon(for: item), metrics: metrics, apps: apps)
+    AppIconView(
+      item: item,
+      icon: apps.icon(for: item),
+      badge: apps.badge(for: item),
+      metrics: metrics,
+      apps: apps
+    )
   }
 }
 

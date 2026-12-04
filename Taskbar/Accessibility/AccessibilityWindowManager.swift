@@ -186,6 +186,49 @@ nonisolated enum AXClient {
     setBool(application, enhancedUserInterfaceAttribute, enabled)
   }
 
+  // MARK: Dock
+
+  /// Public attribute name of Dock tiles, no exported constant: the badge an app set on its
+  /// Dock tile, such as an unread count.
+  static let statusLabelAttribute = "AXStatusLabel"
+  private static let dockApplicationItemSubrole = "AXApplicationDockItem"
+  private static let dockItemAttributeNames = [
+    kAXSubroleAttribute,
+    kAXURLAttribute,
+    statusLabelAttribute,
+  ]
+
+  /// The Dock's app tiles, running apps included, with their bundle URL and badge: one round
+  /// trip per tile. The Dock keeps them in its accessibility tree while it is hidden. A tile
+  /// that goes away during the read is skipped.
+  static func dockApplicationItems(of dock: AXUIElement) -> Result<[DockItem], AXFailure> {
+    let lists: [AXUIElement]
+    switch children(of: dock) {
+    case .success(let result): lists = result
+    case .failure(let failure): return .failure(failure)
+    }
+    var items: [DockItem] = []
+    for list in lists {
+      guard case .success(let tiles) = children(of: list) else { continue }
+      for tile in tiles {
+        guard case .success(let values) = copyMultipleValues(tile, names: dockItemAttributeNames),
+          AXDecode.string(values[0]) == dockApplicationItemSubrole,
+          let url = AXDecode.url(values[1])
+        else { continue }
+        items.append(DockItem(url: url, statusLabel: AXDecode.string(values[2])))
+      }
+    }
+    return .success(items)
+  }
+
+  private static func children(of element: AXUIElement) -> Result<[AXUIElement], AXFailure> {
+    var value: CFTypeRef?
+    let error = AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &value)
+    guard error == .success else { return .failure(AXFailure(error)) }
+    guard let children = value as? [AXUIElement] else { return .failure(AXFailure(.failure)) }
+    return .success(children)
+  }
+
   private static func setBool(
     _ element: AXUIElement,
     _ attribute: String,
@@ -241,6 +284,10 @@ nonisolated private enum AXDecode {
 
   static func string(_ object: AnyObject) -> String? {
     isAXError(object) ? nil : object as? String
+  }
+
+  static func url(_ object: AnyObject) -> URL? {
+    isAXError(object) ? nil : object as? URL
   }
 
   static func bool(_ object: AnyObject) -> Bool? {

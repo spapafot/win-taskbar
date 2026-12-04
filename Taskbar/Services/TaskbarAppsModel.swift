@@ -19,6 +19,8 @@ final class TaskbarAppsModel {
   /// From the engine. Empty, with `isWindowListAvailable` false, without Accessibility access.
   private(set) var windowsByPID: [pid_t: [TaskbarWindow]] = [:]
   private(set) var isWindowListAvailable = false
+  /// Dock badge text by item id, from DockBadgeMonitor. Empty without Accessibility access.
+  private(set) var badges: [String: String] = [:]
 
   /// Set by AppDelegate; it forwards to the engine while one is running.
   @ObservationIgnored var performWindowAction: WindowActionPerformer?
@@ -83,6 +85,16 @@ final class TaskbarAppsModel {
 
   func icon(for item: TaskbarItem) -> NSImage {
     icons[item.id] ?? NSWorkspace.shared.icon(for: .application)
+  }
+
+  /// Polled every few seconds, so the buttons re-render only when a badge actually changed.
+  func updateBadges(_ newBadges: [String: String]) {
+    guard newBadges != badges else { return }
+    badges = newBadges
+  }
+
+  func badge(for item: TaskbarItem) -> String? {
+    badges[item.id]
   }
 
   // MARK: Actions
@@ -168,6 +180,12 @@ final class TaskbarAppsModel {
   func movePinned(_ id: String, to targetID: String) {
     pinnedStore.move(id, to: targetID)
     refresh()
+  }
+
+  /// Brings a running app forward the way its button does.
+  func bringForward(pid: pid_t) {
+    guard let item = items.first(where: { $0.pids.contains(pid) }) else { return }
+    launcher.open(item)
   }
 
   func hide(_ item: TaskbarItem) {

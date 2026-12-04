@@ -1,14 +1,18 @@
 import SwiftUI
 
-/// One app button: the icon, a Windows 11-style pill (short when running, long and accented when
-/// active) and the context menu.
+/// One app button: the icon, its Dock badge, a Windows 11-style pill (short when running, long
+/// and accented when active) and the context menu.
 struct AppIconView: View {
   private static let runningPillWidth: Double = 6
   private static let activePillWidth: Double = 16
   private static let pillHeight: Double = 3
+  /// The badge's height, and its width with a single character, which makes it a circle.
+  private static let badgeSize: Double = 16
 
   let item: TaskbarItem
   let icon: NSImage
+  /// The app's Dock badge, such as an unread count.
+  let badge: String?
   let metrics: TaskbarMetrics
   let apps: TaskbarAppsModel
 
@@ -21,6 +25,8 @@ struct AppIconView: View {
       .interpolation(.high)
       .frame(width: metrics.iconSize, height: metrics.iconSize)
       .opacity(item.isLaunching ? 0.5 : 1)
+      // Overhangs the icon's top-right corner, as on the Dock; the button's padding has room.
+      .overlay(alignment: .topTrailing) { badgeView.offset(x: 6, y: -4) }
       .frame(width: metrics.buttonWidth, height: metrics.buttonHeight)
       .background(RoundedRectangle(cornerRadius: 4).fill(backgroundFill))
       .overlay(alignment: .bottom) { indicator }
@@ -34,6 +40,22 @@ struct AppIconView: View {
       .accessibilityLabel(item.name)
       .accessibilityValue(stateDescription)
       .accessibilityAction { apps.click(item) }
+  }
+
+  @ViewBuilder private var badgeView: some View {
+    if let badge {
+      Text(DockBadges.displayLabel(badge))
+        .font(.system(size: 10, weight: .semibold))
+        .monospacedDigit()
+        .lineLimit(1)
+        .foregroundStyle(.white)
+        .padding(.horizontal, 4)
+        .frame(minWidth: Self.badgeSize, minHeight: Self.badgeSize)
+        // Sized to its text, not to the icon the overlay offers: one character is a circle,
+        // more make a short pill, as on the Dock.
+        .fixedSize()
+        .background(Capsule().fill(Color.red))
+    }
   }
 
   private var indicator: some View {
@@ -70,9 +92,15 @@ struct AppIconView: View {
   }
 
   private var stateDescription: String {
-    if item.isLaunching { return "Launching" }
-    if item.isActive { return "Active" }
-    return item.isRunning ? "Running" : "Not running"
+    let state: String
+    if item.isLaunching {
+      state = "Launching"
+    } else if item.isActive {
+      state = "Active"
+    } else {
+      state = item.isRunning ? "Running" : "Not running"
+    }
+    return badge.map { "\(state), badge \($0)" } ?? state
   }
 
   /// Windows first, like the Dock menu. Actions a window does not offer are shown disabled.

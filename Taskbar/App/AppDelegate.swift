@@ -18,11 +18,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private let applicationMonitor = ApplicationMonitor()
   private let windowPresenter = AuxiliaryWindowPresenter()
   private let systemDock = SystemDockController()
+  private let dockBadges = DockBadgeMonitor()
   /// The Dock state last applied this session; nil until launch finished.
   private var appliedHidesSystemDock: Bool?
   private var taskbarController: TaskbarWindowController?
   private var taskbarApps: TaskbarAppsModel?
   private var startMenu: StartMenuController?
+  private var showDesktop: ShowDesktopController?
+  private let calendar = FlyoutController(
+    preferredSize: CalendarFlyoutView.preferredSize,
+    edge: .trailing
+  ) {
+    FlyoutController.contentView(CalendarFlyoutView())
+  }
   private var axThread: AXThread?
   private var workAreaManager: WorkAreaManager?
 
@@ -48,7 +56,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       manager.perform(action, on: windowID, completion: completion)
     }
     taskbarApps = apps
+    dockBadges.onChange = { [weak apps] badges in apps?.updateBadges(badges) }
     startMenu = StartMenuController(apps: apps, actions: actions)
+    showDesktop = ShowDesktopController { [weak apps] pid in apps?.bringForward(pid: pid) }
     taskbarController = TaskbarWindowController { [appState, settings] in
       TaskbarView(appState: appState, settings: settings, apps: apps, actions: actions)
     }
@@ -86,9 +96,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     if isTrusted {
       windowPresenter.close(.accessibilityOnboarding)
       startWorkArea()
+      dockBadges.start()
     } else {
       // Without access nothing can be restored either.
       stopWorkArea(restoreAdjustedWindows: false, waitUpTo: 0)
+      dockBadges.stop()
       showAccessibilityOnboarding()
     }
   }
@@ -272,6 +284,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private func makeActions() -> TaskbarActions {
     TaskbarActions(
       toggleStartMenu: { [weak self] in self?.startMenu?.toggle() },
+      showDesktop: { [weak self] in self?.showDesktop?.toggle() },
+      toggleCalendar: { [weak self] in self?.calendar.toggle() },
       openDiagnostics: { [weak self] in self?.showDiagnostics() },
       openSettings: { [weak self] in self?.showSettings() },
       togglePause: { [weak self] in self?.settings.isPaused.toggle() },
