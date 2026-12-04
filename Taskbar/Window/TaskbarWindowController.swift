@@ -94,7 +94,7 @@ final class TaskbarWindowController {
     let panel = TaskbarPanel()
 
     // TaskbarView paints the bar's solid Windows background itself.
-    let container = NSView()
+    let container = ArrowCursorView()
     let hostingView = FirstMouseHostingView(rootView: makeRootView())
     // The panel's size comes from the display, never from the SwiftUI content.
     hostingView.sizingOptions = []

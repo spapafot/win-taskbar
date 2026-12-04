@@ -40,3 +40,41 @@ final class TaskbarPanel: NSPanel {
 final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
+
+/// Shows the arrow cursor over the bar.
+///
+/// Taskbar is never the active app, so AppKit's cursor rects never run for the bar and the
+/// cursor kept the shape the last app gave it: moving down from a window's bottom edge left the
+/// resize cursor showing over the whole bar. A tracking area that works while Taskbar is in the
+/// background puts the arrow back on entering and on every move.
+final class ArrowCursorView: NSView {
+  override init(frame frameRect: NSRect) {
+    super.init(frame: frameRect)
+    // `.inVisibleRect` keeps the area matched to the view as the bar is resized.
+    addTrackingArea(
+      NSTrackingArea(
+        rect: .zero,
+        options: [.mouseEnteredAndExited, .mouseMoved, .cursorUpdate, .activeAlways, .inVisibleRect],
+        owner: self,
+        userInfo: nil
+      )
+    )
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) {
+    fatalError("ArrowCursorView is created in code only")
+  }
+
+  override func mouseEntered(with event: NSEvent) {
+    NSCursor.arrow.set()
+  }
+
+  override func mouseMoved(with event: NSEvent) {
+    NSCursor.arrow.set()
+  }
+
+  override func cursorUpdate(with event: NSEvent) {
+    NSCursor.arrow.set()
+  }
+}
