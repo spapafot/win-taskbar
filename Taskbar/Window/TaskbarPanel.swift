@@ -43,11 +43,24 @@ final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
 
 /// Shows the arrow cursor over the bar.
 ///
-/// Taskbar is never the active app, so AppKit's cursor rects never run for the bar and the
-/// cursor kept the shape the last app gave it: moving down from a window's bottom edge left the
-/// resize cursor showing over the whole bar. A tracking area that works while Taskbar is in the
-/// background puts the arrow back on entering and on every move.
+/// Without it the cursor kept the shape the last app gave it: moving down from a window's
+/// bottom edge left the resize cursor showing over the whole bar. Taskbar is never the active
+/// app, so this needs `BackgroundCursor.enable()`; the window server ignores the cursor from a
+/// background app otherwise.
+///
+/// The tracking area puts the arrow back on entering and, while the app in front leaves
+/// mouse-moved events to the window under the pointer, on every move. Apps whose key window
+/// takes all mouse-moved events, such as VS Code and other Chromium apps, leave the bar only
+/// entered and exited; while the pointer is over the bar, a global monitor sees their moves.
+/// Their resize zone also reaches a few points past the window into the bar (a press there still
+/// goes to the bar), so they can set the resize cursor just after the arrow.
 final class ArrowCursorView: NSView {
+  /// Long enough for the app in front to have set its own cursor for the same move.
+  private static let arrowRepeatDelay: TimeInterval = 0.1
+
+  /// Installed only while the pointer is over the bar, so moves elsewhere cost nothing.
+  private var otherAppsMouseMovedMonitor: Any?
+
   override init(frame frameRect: NSRect) {
     super.init(frame: frameRect)
     // `.inVisibleRect` keeps the area matched to the view as the bar is resized.
@@ -67,14 +80,66 @@ final class ArrowCursorView: NSView {
   }
 
   override func mouseEntered(with event: NSEvent) {
-    NSCursor.arrow.set()
+    showArrow()
+    watchMovesSentToOtherApps()
+  }
+
+  override func mouseExited(with event: NSEvent) {
+    stopWatchingMovesSentToOtherApps()
   }
 
   override func mouseMoved(with event: NSEvent) {
-    NSCursor.arrow.set()
+    showArrow()
   }
 
   override func cursorUpdate(with event: NSEvent) {
+    showArrow()
+  }
+
+  override func viewDidMoveToWindow() {
+    super.viewDidMoveToWindow()
+    if window == nil {
+      stopWatchingMovesSentToOtherApps()
+    }
+  }
+
+  /// Sets the arrow now and once more after the last move, in case the app in front set its
+  /// resize cursor after this one; it would otherwise stay until the pointer moves again.
+  private func showArrow() {
+    setArrowIfBarIsUnderPointer()
+    NSObject.cancelPreviousPerformRequests(
+      withTarget: self,
+      selector: #selector(setArrowIfBarIsUnderPointer),
+      object: nil
+    )
+    perform(#selector(setArrowIfBarIsUnderPointer), with: nil, afterDelay: Self.arrowRepeatDelay)
+  }
+
+  private func watchMovesSentToOtherApps() {
+    guard otherAppsMouseMovedMonitor == nil else { return }
+    // Mouse events need no permission for a global monitor.
+    otherAppsMouseMovedMonitor = NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved) {
+      [weak self] _ in
+      self?.showArrow()
+    }
+  }
+
+  private func stopWatchingMovesSentToOtherApps() {
+    guard let monitor = otherAppsMouseMovedMonitor else { return }
+    NSEvent.removeMonitor(monitor)
+    otherAppsMouseMovedMonitor = nil
+  }
+
+  /// Only when the bar is the window under the pointer: a menu or panel of another app can sit
+  /// above the bar and keeps its own cursor, and a missed `mouseExited` (the bar hidden under the
+  /// pointer for a full-screen window) must never force the arrow over another app.
+  @objc private func setArrowIfBarIsUnderPointer() {
+    guard let window, window.isVisible else { return }
+    let windowUnderPointer = NSWindow.windowNumber(
+      at: NSEvent.mouseLocation,
+      belowWindowWithWindowNumber: 0
+    )
+    guard windowUnderPointer == window.windowNumber else { return }
     NSCursor.arrow.set()
   }
 }

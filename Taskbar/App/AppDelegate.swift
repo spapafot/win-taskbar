@@ -32,6 +32,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       return
     }
 
+    // The bar shows the arrow cursor although Taskbar is never the active app.
+    BackgroundCursor.enable()
     let actions = makeActions()
     let apps = TaskbarAppsModel(
       pinnedStore: PinnedAppsStore(),
