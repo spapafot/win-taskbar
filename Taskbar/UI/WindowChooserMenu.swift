@@ -30,6 +30,8 @@ enum WindowChooserMenu {
     }
     menu.addItem(.separator())
     menu.addItem(ClosureMenuItem(title: "Show All Windows", handler: onShowAll))
+    // Opened in screen coordinates, not in the bar's view, so it would not match the bar.
+    menu.appearance = TaskbarPanel.barAppearance
 
     // Read now: by the time the menu opens, the current event has moved on.
     let origin = menuOrigin(for: NSApp.currentEvent, menuHeight: menu.size.height)

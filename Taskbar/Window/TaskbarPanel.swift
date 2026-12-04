@@ -4,6 +4,10 @@ import SwiftUI
 /// The borderless, non-activating panel that draws the bar. Clicking it never activates Taskbar or
 /// takes keyboard focus from the frontmost app.
 final class TaskbarPanel: NSPanel {
+  /// Dark whatever the system appearance, like Windows' dark taskbar; the flyouts opened from
+  /// the bar match it. Taskbar's other windows, Settings and Diagnostics, follow the system.
+  static let barAppearance = NSAppearance(named: .darkAqua)
+
   init() {
     super.init(
       contentRect: .zero,
@@ -25,6 +29,7 @@ final class TaskbarPanel: NSPanel {
     isReleasedWhenClosed = false
     animationBehavior = .none
     becomesKeyOnlyIfNeeded = true
+    appearance = Self.barAppearance
   }
 
   override var canBecomeKey: Bool { false }

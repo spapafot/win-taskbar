@@ -200,6 +200,7 @@ final class FlyoutPanel: NSPanel {
     backgroundColor = .clear
     isReleasedWhenClosed = false
     animationBehavior = .none
+    appearance = TaskbarPanel.barAppearance
   }
 
   override var canBecomeKey: Bool { true }
