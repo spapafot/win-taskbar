@@ -74,7 +74,9 @@ final class FlyoutController: NSObject, NSWindowDelegate {
 
   func close() {
     removeEventMonitors()
-    guard let panel, panel.isVisible else { return }
+    guard let panel else { return }
+    // Cleared first: ordering out a key panel resigns key, which calls close() again.
+    self.panel = nil
     panel.orderOut(nil)
   }
 
@@ -84,7 +86,10 @@ final class FlyoutController: NSObject, NSWindowDelegate {
     guard let screen = bar.screen ?? NSScreen.main else { return }
     onWillShow()
 
-    let panel = self.panel ?? makePanel()
+    // A new panel on every open, released on close. SwiftUI focused Start's search field only
+    // in a panel showing content for the first time; in a reused panel the field stayed
+    // unfocused and typing went nowhere, even with the new content made first responder.
+    let panel = makePanel()
     self.panel = panel
     panel.contentView = makeContentView()
     panel.setFrame(frame(above: bar.frame, on: screen), display: false)
