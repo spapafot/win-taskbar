@@ -209,6 +209,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     case .applicationsChanged:
       workAreaManager?.syncApplications(applicationMonitor.currentApplications())
     case .activated(let pid):
+      // An app can change its activation policy after launch without any event, so the list
+      // the engine has may lack it. Both calls run in order on the AX thread.
+      workAreaManager?.syncApplications(applicationMonitor.currentApplications())
       workAreaManager?.applicationActivated(pid: pid)
     }
     taskbarApps?.refresh()

@@ -4,17 +4,24 @@ import AppKit
 /// engine. It runs for the whole session, independent of Accessibility access.
 @MainActor
 final class ApplicationMonitor {
-  nonisolated enum Event: Sendable {
+  nonisolated enum Event: Sendable, Equatable {
     /// An app started launching. Only the bar uses it; AX is not ready this early.
     case willLaunch
-    /// An app finished launching, quit, or was hidden or shown.
+    /// An app launched (background agents included), finished launching, quit, or was hidden
+    /// or shown.
     case applicationsChanged
     case activated(pid_t)
   }
 
   var onEvent: ((Event) -> Void)?
 
+  private let workspace: NSWorkspace
   private var tokens: [NSObjectProtocol] = []
+  private var runningApplicationsObservation: NSKeyValueObservation?
+
+  init(workspace: NSWorkspace = .shared) {
+    self.workspace = workspace
+  }
 
   func start() {
     guard tokens.isEmpty else { return }
@@ -33,10 +40,19 @@ final class ApplicationMonitor {
       guard let app = notification.userInfo?[key] as? NSRunningApplication else { return nil }
       return .activated(app.processIdentifier)
     }
+    // The launch notification is not posted for background agents. Some apps launch as one and
+    // turn regular later (Docker Desktop is started by its backend), so without this the engine
+    // never learns about them and their windows. The array changes on the main run loop.
+    runningApplicationsObservation = workspace.observe(\.runningApplications) {
+      [weak self] _, _ in
+      MainActor.assumeIsolated { self?.onEvent?(.applicationsChanged) }
+    }
   }
 
   func stop() {
-    let center = NSWorkspace.shared.notificationCenter
+    runningApplicationsObservation?.invalidate()
+    runningApplicationsObservation = nil
+    let center = workspace.notificationCenter
     for token in tokens {
       center.removeObserver(token)
     }
@@ -47,7 +63,7 @@ final class ApplicationMonitor {
   /// skipped, and so are XPC services: WebKit and Virtualization helpers report `.accessory` but
   /// own no windows and often do not answer AX, which costs a messaging timeout on every attempt.
   func currentApplications() -> [AppContext] {
-    NSWorkspace.shared.runningApplications
+    workspace.runningApplications
       .filter { app in
         app.activationPolicy != .prohibited
           && !app.isTerminated
@@ -69,7 +85,7 @@ final class ApplicationMonitor {
     _ name: Notification.Name,
     makeEvent: @escaping @Sendable (Notification) -> Event?
   ) {
-    let center = NSWorkspace.shared.notificationCenter
+    let center = workspace.notificationCenter
     let token = center.addObserver(forName: name, object: nil, queue: .main) {
       [weak self] notification in
       guard let event = makeEvent(notification) else { return }
