@@ -58,7 +58,7 @@ final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
     let click = window.convertPoint(toScreen: event.locationInWindow)
     let topLeft = NSPoint(x: click.x, y: click.y + menu.size.height)
     let location = convert(window.convertPoint(fromScreen: topLeft), from: nil)
-    menu.popUp(positioning: nil, at: location, in: self)
+    BarMenuPresenter.popUp(menu, at: location, in: self)
   }
 }
 

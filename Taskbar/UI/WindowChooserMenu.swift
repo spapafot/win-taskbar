@@ -38,7 +38,7 @@ enum WindowChooserMenu {
     // Opening after the gesture handler returns keeps the menu's tracking loop out of
     // SwiftUI's event handling.
     Task { @MainActor in
-      menu.popUp(positioning: nil, at: origin, in: nil)
+      BarMenuPresenter.popUp(menu, at: origin, in: nil)
     }
   }
 
