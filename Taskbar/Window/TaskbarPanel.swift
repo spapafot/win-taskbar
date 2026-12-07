@@ -41,9 +41,25 @@ final class TaskbarPanel: NSPanel {
   }
 }
 
-/// Lets the first click on the bar act immediately instead of only focusing the panel.
+/// Lets the first click on the bar act immediately instead of only focusing the panel, and opens
+/// the bar's right-click menus upward from the click.
 final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+  /// AppKit opens a context menu downward from the click and, with no room below the bar, pushes
+  /// it up against the bottom of the screen, over the bar. This opens the menu SwiftUI made for
+  /// the clicked view with its bottom-left corner at the click instead. Without a menu, AppKit
+  /// handles the click as before.
+  override func rightMouseDown(with event: NSEvent) {
+    guard let window, let menu = menu(for: event) else {
+      super.rightMouseDown(with: event)
+      return
+    }
+    let click = window.convertPoint(toScreen: event.locationInWindow)
+    let topLeft = NSPoint(x: click.x, y: click.y + menu.size.height)
+    let location = convert(window.convertPoint(fromScreen: topLeft), from: nil)
+    menu.popUp(positioning: nil, at: location, in: self)
+  }
 }
 
 /// Shows the arrow cursor over the bar.
