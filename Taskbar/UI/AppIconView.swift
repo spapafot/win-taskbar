@@ -133,6 +133,12 @@ struct AppIconView: View {
     if item.isRunning {
       Divider()
       Button("Hide") { apps.hide(item) }
+      if !windows.isEmpty {
+        Button(windows.count == 1 ? "Close Window" : "Close All Windows") {
+          apps.closeAllWindows(of: item)
+        }
+        .disabled(!windows.contains(where: \.canClose))
+      }
       Button("Quit") { apps.quit(item) }
     }
   }

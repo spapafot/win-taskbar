@@ -18,7 +18,9 @@ kept above the bar, so nothing slides underneath it.
   app again to minimize its only window, and once more to bring it back. Apps with several
   windows show a menu to pick one.
 - Right-click for the app's windows (Show, Restore, Minimize, Close), Pin or Unpin, Show in
-  Finder, Keep Windows Above Taskbar, Hide and Quit.
+  Finder, Keep Windows Above Taskbar, Hide, Close Window and Quit. Close Window works like the
+  windows' close buttons, so apps that live on in the menu bar, such as Docker Desktop, keep
+  running; Quit quits the app.
 - Unread badges, such as Mail or Slack counts, taken from the macOS Dock.
 
 **Start menu** (shown at the top)

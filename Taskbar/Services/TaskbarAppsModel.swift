@@ -76,6 +76,9 @@ final class TaskbarAppsModel {
     }
     if grouped != windowsByPID {
       windowsByPID = grouped
+      // Some apps turn regular when their window opens and back when it closes, with no app
+      // event (Docker Desktop's dashboard), so re-read which apps get a button.
+      refresh()
     }
   }
 
@@ -196,6 +199,23 @@ final class TaskbarAppsModel {
     launcher.quit(item)
   }
 
+  /// Like the Windows taskbar's Close window: presses each window's close button. Apps that live
+  /// on without windows, such as Docker Desktop in the menu bar, keep running, unlike Quit.
+  /// Beeps once if any window could not be closed.
+  func closeAllWindows(of item: TaskbarItem) {
+    let closable = windows(for: item).filter(\.canClose)
+    guard !closable.isEmpty else {
+      NSSound.beep()
+      return
+    }
+    let tally = CloseTally(remaining: closable.count)
+    for window in closable {
+      perform(.close, on: window) { result in
+        tally.record(isDone: result == .done)
+      }
+    }
+  }
+
   func showInFinder(_ item: TaskbarItem) {
     launcher.showInFinder(item)
   }
@@ -275,5 +295,26 @@ final class TaskbarAppsModel {
       return icon
     }
     return item.url.map { NSWorkspace.shared.icon(forFile: $0.path) }
+  }
+}
+
+/// Collects the results of closing several windows, so a failure beeps once rather than once per
+/// window.
+private final class CloseTally {
+  private var remaining: Int
+  private var hasFailure = false
+
+  init(remaining: Int) {
+    self.remaining = remaining
+  }
+
+  func record(isDone: Bool) {
+    remaining -= 1
+    if !isDone {
+      hasFailure = true
+    }
+    if remaining == 0, hasFailure {
+      NSSound.beep()
+    }
   }
 }
