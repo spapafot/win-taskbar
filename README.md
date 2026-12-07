@@ -1,8 +1,8 @@
 # Taskbar
 
-A Windows 11-style taskbar for macOS: a Start menu, app buttons for running and pinned apps, a
-clock with a calendar, and Show desktop, along the bottom of every display. Windows are kept
-above the bar, so nothing slides underneath it.
+A Windows 11-style taskbar for macOS: a Start menu, app buttons for running and pinned apps, the
+Trash, a clock with a calendar, and Show desktop, along the bottom of every display. Windows are
+kept above the bar, so nothing slides underneath it.
 
 ![Taskbar along the bottom of the screen, with the Start menu open](docs/screenshots/desktop.jpg)
 
@@ -27,6 +27,12 @@ above the bar, so nothing slides underneath it.
 - Type to search; Return opens the first match.
 - Right-click an app to pin it to the taskbar or show it in Finder.
 - Taskbar Settings and Quit at the bottom.
+
+**Trash**
+
+The Trash sits in the tray, next to the clock, and shows whether it holds anything. Click it to
+open the Trash in Finder, drop files on it to move them to the Trash, or right-click it to empty
+it.
 
 **Clock and calendar**
 
@@ -113,6 +119,9 @@ Right-click an empty part of the bar and choose Settings:
 Taskbar needs Accessibility access to read, move and focus windows, to bring apps forward, and
 to read the Dock's badges. It does not need Screen Recording and makes no network connections.
 
+Empty Trash asks Finder to empty it, so the first time macOS asks whether Taskbar may control
+Finder. Nothing else uses that permission.
+
 To show the normal arrow cursor over the bar while another app is active, Taskbar sets a private
 CoreGraphics connection property. If a future macOS removes it, only the cursor is affected.
 
@@ -121,6 +130,8 @@ CoreGraphics connection property. If a future macOS removes it, only the cursor 
 - With Hide the macOS Dock on, Taskbar restarts the Dock when it starts and quits. That clears
   every app's badge until the app updates it, for example when a new message arrives.
 - Show desktop hides apps rather than minimizing their windows.
+- The Trash icon looks full only for the Trash in your home folder, not for items deleted from
+  other drives.
 - Tested on macOS 26 only.
 
 ## Uninstalling

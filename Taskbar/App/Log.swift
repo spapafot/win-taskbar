@@ -10,6 +10,7 @@ nonisolated enum Log {
   static let workArea = Logger(subsystem: subsystem, category: "workarea")
   static let geometry = Logger(subsystem: subsystem, category: "geometry")
   static let apps = Logger(subsystem: subsystem, category: "apps")
+  static let trash = Logger(subsystem: subsystem, category: "trash")
 }
 
 nonisolated enum RuntimeEnvironment {

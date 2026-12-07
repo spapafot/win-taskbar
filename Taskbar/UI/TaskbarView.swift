@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// The bar: Start on the left, then the app buttons, the tray, and Show desktop at the right end.
-/// Start opens the Start menu. Right-clicking anywhere but an app button, Start included, opens
-/// the Taskbar menu, as right-clicking Start does on Windows.
+/// The bar: Start on the left, then the app buttons, the tray (Trash, window status, clock), and
+/// Show desktop at the right end.
+/// Start opens the Start menu. Right-clicking anywhere but an app button or the Trash, Start
+/// included, opens the Taskbar menu, as right-clicking Start does on Windows.
 struct TaskbarView: View {
   let appState: AppState
   let settings: TaskbarSettings
   let apps: TaskbarAppsModel
+  let trash: TrashModel
   let actions: TaskbarActions
 
   @Environment(\.colorScheme) private var colorScheme
@@ -17,7 +19,7 @@ struct TaskbarView: View {
       HStack(spacing: 4) {
         StartButtonView(metrics: metrics, actions: actions)
         TaskbarAppsView(apps: apps, metrics: metrics)
-        SystemTrayView(appState: appState, actions: actions)
+        SystemTrayView(appState: appState, trash: trash, actions: actions)
       }
       .padding(.leading, 6)
       // No padding after it: the strip must reach the screen's corner.

@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private let windowPresenter = AuxiliaryWindowPresenter()
   private let systemDock = SystemDockController()
   private let dockBadges = DockBadgeMonitor()
+  private let trash = TrashModel()
   /// The Dock state last applied this session; nil until launch finished.
   private var appliedHidesSystemDock: Bool?
   private var taskbarController: TaskbarWindowController?
@@ -59,9 +60,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     dockBadges.onChange = { [weak apps] badges in apps?.updateBadges(badges) }
     startMenu = StartMenuController(apps: apps, actions: actions)
     showDesktop = ShowDesktopController { [weak apps] pid in apps?.bringForward(pid: pid) }
-    taskbarController = TaskbarWindowController { [appState, settings] in
-      TaskbarView(appState: appState, settings: settings, apps: apps, actions: actions)
+    taskbarController = TaskbarWindowController { [appState, settings, trash] in
+      TaskbarView(
+        appState: appState,
+        settings: settings,
+        apps: apps,
+        trash: trash,
+        actions: actions
+      )
     }
+    trash.start()
     layoutBars()
 
     screenManager.onEvent = { [weak self] event in self?.handleScreenEvent(event) }
