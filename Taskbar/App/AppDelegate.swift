@@ -282,6 +282,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       _ = settings.barHeight
       _ = settings.hidesSystemDock
       _ = settings.showWindowPreviews
+      _ = settings.peekWindowOnPreviewHover
       _ = settings.dismissedThumbnailPrompt
     } onChange: { [weak self] in
       DispatchQueue.main.async {

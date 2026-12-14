@@ -29,6 +29,7 @@ struct SettingsView: View {
 
       Section("Window previews") {
         Toggle("Show window previews on hover", isOn: $settings.showWindowPreviews)
+        Toggle("Peek window when hovering a preview", isOn: $settings.peekWindowOnPreviewHover)
         LabeledContent("Live window thumbnails") {
           if isScreenRecordingGranted {
             Text("Enabled")
@@ -48,7 +49,7 @@ struct SettingsView: View {
           }
         }
         Text(
-          "Live thumbnails are optional and use macOS Screen Recording permission. "
+          "Live thumbnails and window peek are optional and use macOS Screen Recording permission. "
             + "Without it, hover previews still show app icons, window titles and close buttons. "
             + "After granting Screen Recording for the first time, quit and reopen Taskbar."
         )

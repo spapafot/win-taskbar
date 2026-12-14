@@ -16,6 +16,7 @@ final class WindowPreviewController {
   private let settings: TaskbarSettings
   private let appState: AppState
   private let thumbnailService: WindowThumbnailService
+  private let peekController: WindowPeekController
   private let canShowHoverPreview: () -> Bool
 
   private var state = WindowPreviewHoverState()
@@ -44,6 +45,7 @@ final class WindowPreviewController {
     self.settings = settings
     self.appState = appState
     self.thumbnailService = thumbnailService
+    self.peekController = WindowPeekController(apps: apps, appState: appState)
     self.canShowHoverPreview = canShowHoverPreview
   }
 
@@ -119,6 +121,9 @@ final class WindowPreviewController {
   }
 
   func refreshLayoutForSettingsChange() {
+    if !settings.peekWindowOnPreviewHover {
+      peekController.dismiss()
+    }
     guard let itemID = state.visibleItemID,
       let item = apps.items.first(where: { $0.id == itemID })
     else { return }
@@ -218,6 +223,8 @@ final class WindowPreviewController {
   // MARK: Panel presentation
 
   private func showPreview(forItemID itemID: String) {
+    peekController.dismiss()
+    hoveredWindowID = nil
     guard let item = apps.items.first(where: { $0.id == itemID }) else {
       dismiss()
       return
@@ -268,10 +275,11 @@ final class WindowPreviewController {
         self?.apps.focus(window, of: currentItem)
       },
       onCloseWindow: { [weak self] window in
+        self?.peekController.dismiss()
         self?.apps.close(window)
       },
-      onHoverWindow: { [weak self] windowID in
-        self?.hoveredWindowID = windowID
+      onHoverWindow: { [weak self] windowID, hovered in
+        self?.handleCardHover(windowID: windowID, hovered: hovered)
       },
       onRequestThumbnails: { [weak self] in
         self?.dismiss()
@@ -295,6 +303,13 @@ final class WindowPreviewController {
         rootView: rootView,
         onHoverChanged: { [weak self] inside in
           guard let self else { return }
+          if !inside {
+            self.hoveredWindowID = nil
+            self.peekController.hoverChanged(
+              windowID: nil,
+              peekEnabled: self.settings.peekWindowOnPreviewHover
+            )
+          }
           let commands = inside ? self.state.panelHoverEntered() : self.state.panelHoverExited()
           self.execute(commands)
         }
@@ -312,11 +327,24 @@ final class WindowPreviewController {
     DispatchQueue.main.async { targetPanel.invalidateShadow() }
   }
 
+  private func handleCardHover(windowID: WindowID, hovered: Bool) {
+    if hovered {
+      hoveredWindowID = windowID
+    } else if hoveredWindowID == windowID {
+      hoveredWindowID = nil
+    }
+    peekController.hoverChanged(
+      windowID: hoveredWindowID,
+      peekEnabled: settings.peekWindowOnPreviewHover
+    )
+  }
+
   private func hidePanel() {
     cancelShowTimer()
     cancelHideTimer()
     removeEventMonitors()
     thumbnailService.cancelCapture()
+    peekController.dismiss()
     currentLayout = nil
     hoveredWindowID = nil
     guard let panel else { return }
@@ -379,6 +407,7 @@ final class WindowPreviewController {
         let window = apps.windows(for: item).first(where: { $0.id == windowID }),
         window.canClose
       {
+        peekController.dismiss()
         apps.close(window)
         return nil
       }

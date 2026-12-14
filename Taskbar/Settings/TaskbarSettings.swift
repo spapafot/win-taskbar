@@ -15,6 +15,7 @@ final class TaskbarSettings {
     static let excludedBundleIDs = "excludedBundleIDs"
     static let hidesSystemDock = "hidesSystemDock"
     static let showWindowPreviews = "showWindowPreviews"
+    static let peekWindowOnPreviewHover = "peekWindowOnPreviewHover"
     static let dismissedThumbnailPrompt = "dismissedThumbnailPrompt"
   }
 
@@ -50,6 +51,11 @@ final class TaskbarSettings {
     didSet { defaults.set(showWindowPreviews, forKey: Key.showWindowPreviews) }
   }
 
+  /// Shows a full-size click-through overlay of a window when hovering its preview card.
+  var peekWindowOnPreviewHover: Bool {
+    didSet { defaults.set(peekWindowOnPreviewHover, forKey: Key.peekWindowOnPreviewHover) }
+  }
+
   /// Hides the one-line "Enable live window thumbnails…" hint inside the preview popup.
   var dismissedThumbnailPrompt: Bool {
     didSet { defaults.set(dismissedThumbnailPrompt, forKey: Key.dismissedThumbnailPrompt) }
@@ -68,6 +74,7 @@ final class TaskbarSettings {
       Key.iconSize: Default.iconSize,
       Key.hidesSystemDock: false,
       Key.showWindowPreviews: true,
+      Key.peekWindowOnPreviewHover: true,
       Key.dismissedThumbnailPrompt: false,
     ])
     keepWindowsAboveTaskbar = defaults.bool(forKey: Key.keepWindowsAboveTaskbar)
@@ -76,6 +83,7 @@ final class TaskbarSettings {
     excludedBundleIDs = defaults.stringArray(forKey: Key.excludedBundleIDs) ?? []
     hidesSystemDock = defaults.bool(forKey: Key.hidesSystemDock)
     showWindowPreviews = defaults.bool(forKey: Key.showWindowPreviews)
+    peekWindowOnPreviewHover = defaults.bool(forKey: Key.peekWindowOnPreviewHover)
     dismissedThumbnailPrompt = defaults.bool(forKey: Key.dismissedThumbnailPrompt)
   }
 }

@@ -89,4 +89,20 @@ struct WindowThumbnailMatcherTests {
 
     #expect(tiny == ThumbnailPixelSize(width: 160, height: 120))
   }
+
+  @Test func shouldCapPeekPixelSizeForLargeRetinaWindows() {
+    let normal = WindowThumbnailMatcher.peekPixelSize(
+      for: CGSize(width: 1000, height: 700),
+      scale: 2,
+      maxDimension: 2560
+    )
+    #expect(normal == ThumbnailPixelSize(width: 2000, height: 1400))
+
+    let huge = WindowThumbnailMatcher.peekPixelSize(
+      for: CGSize(width: 2560, height: 1280),
+      scale: 2,
+      maxDimension: 2560
+    )
+    #expect(huge == ThumbnailPixelSize(width: 2560, height: 1280))
+  }
 }

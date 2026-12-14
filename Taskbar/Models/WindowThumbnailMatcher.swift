@@ -78,4 +78,24 @@ nonisolated enum WindowThumbnailMatcher {
     let height = max(Int((windowSize.height * ratio).rounded()), 1)
     return ThumbnailPixelSize(width: width, height: height)
   }
+
+  /// Aspect-preserving pixel size for a full-window peek screenshot, capped at `maxDimension`
+  /// along the longest edge so 5K displays stay fast and low-memory.
+  static func peekPixelSize(
+    for windowSize: CGSize,
+    scale: CGFloat,
+    maxDimension: Int = 2560
+  ) -> ThumbnailPixelSize {
+    let effectiveScale = max(scale, 1)
+    let cap = CGFloat(max(maxDimension, 1))
+    guard windowSize.width > 0, windowSize.height > 0 else {
+      return ThumbnailPixelSize(width: 1, height: 1)
+    }
+    let rawWidth = windowSize.width * effectiveScale
+    let rawHeight = windowSize.height * effectiveScale
+    let downscale = min(cap / max(rawWidth, rawHeight), 1)
+    let width = max(Int((rawWidth * downscale).rounded()), 1)
+    let height = max(Int((rawHeight * downscale).rounded()), 1)
+    return ThumbnailPixelSize(width: width, height: height)
+  }
 }

@@ -11,7 +11,7 @@ struct WindowPreviewStripView: View {
   let showsPermissionFooter: Bool
   let onSelectWindow: (TaskbarWindow, TaskbarItem) -> Void
   let onCloseWindow: (TaskbarWindow) -> Void
-  let onHoverWindow: (WindowID?) -> Void
+  let onHoverWindow: (WindowID, Bool) -> Void
   let onRequestThumbnails: () -> Void
   let onDismissThumbnailPrompt: () -> Void
 
@@ -57,7 +57,7 @@ struct WindowPreviewStripView: View {
           onSelect: { onSelectWindow(window, item) },
           onClose: { onCloseWindow(window) },
           onHoverChanged: { hovered in
-            onHoverWindow(hovered ? window.id : nil)
+            onHoverWindow(window.id, hovered)
           }
         )
       }

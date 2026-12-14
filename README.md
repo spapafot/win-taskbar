@@ -19,8 +19,9 @@ kept above the bar, so nothing slides underneath it.
   windows open a visual window preview popup to pick or close one.
 - Hover over any running app button with open windows to see preview cards above the bar. Click a
   preview to bring that window forward, or click its close button (or middle-click) to close it.
-  With optional Screen Recording access, previews show live window thumbnails; otherwise they show
-  app icons and window titles.
+  With optional Screen Recording access, previews show live window thumbnails and hovering a card
+  peeks that window in place without stealing focus; otherwise they show app icons and window
+  titles.
 - Right-click for the app's windows (Show, Restore, Minimize, Close), Pin or Unpin, Show in
   Finder, Keep Windows Above Taskbar, Hide, Close Window and Quit. Close Window works like the
   windows' close buttons, so apps that live on in the menu bar, such as Docker Desktop, keep
@@ -116,8 +117,8 @@ Right-click an empty part of the bar and choose Settings:
 
 - **Keep windows above taskbar**, and **Pause window adjustment** until Taskbar quits.
 - **Bar height** (36 to 80 pt) and **Icon size** (16 to 48 pt).
-- **Window previews on hover**, plus an optional button to enable live window thumbnails via
-  Screen Recording.
+- **Window previews on hover** and **Peek window when hovering a preview**, plus an optional
+  button to enable live window thumbnails via Screen Recording.
 - **Hide the macOS Dock.** Your own Dock settings come back when you turn this off or quit
   Taskbar.
 - **Apps excluded from window management.**

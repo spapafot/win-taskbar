@@ -72,6 +72,85 @@ final class WindowThumbnailService {
     }
   }
 
+  /// Captures a single full-resolution peek screenshot for one non-minimized window. Returns nil
+  /// without caching if Screen Recording is unavailable, the window cannot be matched, or the
+  /// task is cancelled.
+  nonisolated static func capturePeekImage(
+    for window: TaskbarWindow,
+    frameAX: CGRect?,
+    scale: CGFloat
+  ) async -> CGImage? {
+    guard !window.isMinimized, !Task.isCancelled else { return nil }
+    let content: SCShareableContent
+    do {
+      content = try await SCShareableContent.excludingDesktopWindows(
+        false,
+        onScreenWindowsOnly: false
+      )
+    } catch {
+      Log.previews.error(
+        "Listing shareable windows for peek failed: \(error.localizedDescription, privacy: .public)"
+      )
+      return nil
+    }
+    guard !Task.isCancelled else { return nil }
+
+    var scWindowsByID: [CGWindowID: SCWindow] = [:]
+    var descriptors: [CaptureWindowDescriptor] = []
+    descriptors.reserveCapacity(content.windows.count)
+
+    for scWindow in content.windows {
+      guard let pid = scWindow.owningApplication?.processID else { continue }
+      scWindowsByID[scWindow.windowID] = scWindow
+      descriptors.append(
+        CaptureWindowDescriptor(
+          windowID: scWindow.windowID,
+          pid: pid,
+          frame: scWindow.frame,
+          title: scWindow.title,
+          isOnScreen: scWindow.isOnScreen
+        )
+      )
+    }
+
+    guard
+      let matched = WindowThumbnailMatcher.match(
+        window: window,
+        frameAX: frameAX,
+        in: descriptors
+      ),
+      let scWindow = scWindowsByID[matched.windowID],
+      scWindow.frame.width > 1,
+      scWindow.frame.height > 1,
+      !Task.isCancelled
+    else { return nil }
+
+    let pixelSize = WindowThumbnailMatcher.peekPixelSize(
+      for: scWindow.frame.size,
+      scale: scale
+    )
+    let filter = SCContentFilter(desktopIndependentWindow: scWindow)
+    let config = SCStreamConfiguration()
+    config.width = pixelSize.width
+    config.height = pixelSize.height
+    config.scalesToFit = true
+    config.showsCursor = false
+    config.ignoreShadowsSingleWindow = true
+
+    do {
+      let image = try await SCScreenshotManager.captureImage(
+        contentFilter: filter,
+        configuration: config
+      )
+      return Task.isCancelled ? nil : image
+    } catch {
+      Log.previews.debug(
+        "Peek capture failed for window \(window.id): \(error.localizedDescription, privacy: .public)"
+      )
+      return nil
+    }
+  }
+
   // MARK: ScreenCaptureKit capture (off-main-actor)
 
   nonisolated private static func captureThumbnails(
