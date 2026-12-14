@@ -99,6 +99,7 @@ nonisolated enum WindowAdjustmentStatus: Sendable, Equatable {
 nonisolated struct WindowDiagnostic: Identifiable, Sendable, Equatable {
   let id: WindowID
   let pid: pid_t
+  let cgWindowID: CGWindowID?
   let appName: String
   let bundleIdentifier: String?
   let title: String

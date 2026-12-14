@@ -1,12 +1,14 @@
+import CoreGraphics
 import Foundation
 
-/// A window the bar lists for an app, in the chooser and in the context menu.
+/// A window the bar lists for an app, in hover previews and in the context menu.
 nonisolated struct TaskbarWindow: Identifiable, Sendable, Equatable {
-  /// Longer titles are cut so menus stay a sensible width.
+  /// Longer titles are cut so menus and preview headers stay a sensible width.
   static let maxTitleLength = 60
 
   let id: WindowID
   let pid: pid_t
+  let cgWindowID: CGWindowID?
   let title: String
   let isMinimized: Bool
   let canMinimize: Bool
@@ -52,6 +54,7 @@ nonisolated enum TaskbarWindowList {
         TaskbarWindow(
           id: window.id,
           pid: window.pid,
+          cgWindowID: window.cgWindowID,
           title: window.title,
           isMinimized: window.isMinimized,
           canMinimize: window.canMinimize,

@@ -839,6 +839,7 @@ nonisolated final class WorkAreaManager: @unchecked Sendable {
       return WindowDiagnostic(
         id: window.id,
         pid: window.pid,
+        cgWindowID: window.cgWindowID,
         appName: app.context.name,
         bundleIdentifier: app.context.bundleIdentifier,
         title: window.attributes?.title ?? "",

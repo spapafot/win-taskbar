@@ -41,6 +41,8 @@ nonisolated final class ManagedWindow {
   let id: WindowID
   let pid: pid_t
   let element: AXUIElement
+  /// WindowServer id read once at discovery; immutable for the lifetime of the window.
+  let cgWindowID: CGWindowID?
   var attributes: WindowAttributes?
   var displayID: CGDirectDisplayID?
   var overlapsReservedStrip = false
@@ -55,10 +57,11 @@ nonisolated final class ManagedWindow {
   /// asks for a retry.
   var failedAtFrame: CGRect?
 
-  init(id: WindowID, pid: pid_t, element: AXUIElement) {
+  init(id: WindowID, pid: pid_t, element: AXUIElement, cgWindowID: CGWindowID? = nil) {
     self.id = id
     self.pid = pid
     self.element = element
+    self.cgWindowID = cgWindowID
   }
 }
 
@@ -91,7 +94,8 @@ nonisolated struct WindowRegistry {
     let window = ManagedWindow(
       id: WindowID(rawValue: nextWindowID),
       pid: app.context.pid,
-      element: element
+      element: element,
+      cgWindowID: AXClient.cgWindowID(of: element)
     )
     nextWindowID += 1
     app.windows[AXElementKey(element: element)] = window

@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SettingsView: View {
   @Bindable var settings: TaskbarSettings
+  @State private var isScreenRecordingGranted = ScreenRecordingPermission.isGranted
 
   var body: some View {
     Form {
@@ -24,6 +25,35 @@ struct SettingsView: View {
         LabeledContent("Icon size: \(Int(settings.iconSize)) pt") {
           Slider(value: $settings.iconSize, in: TaskbarSettings.iconSizeRange, step: 2)
         }
+      }
+
+      Section("Window previews") {
+        Toggle("Show window previews on hover", isOn: $settings.showWindowPreviews)
+        LabeledContent("Live window thumbnails") {
+          if isScreenRecordingGranted {
+            Text("Enabled")
+              .foregroundStyle(.secondary)
+          } else {
+            HStack(spacing: 8) {
+              Button("Enable…") {
+                isScreenRecordingGranted = ScreenRecordingPermission.requestAccess()
+                if !isScreenRecordingGranted {
+                  ScreenRecordingPermission.openSystemSettings()
+                }
+              }
+              Button("Open Settings") {
+                ScreenRecordingPermission.openSystemSettings()
+              }
+            }
+          }
+        }
+        Text(
+          "Live thumbnails are optional and use macOS Screen Recording permission. "
+            + "Without it, hover previews still show app icons, window titles and close buttons. "
+            + "After granting Screen Recording for the first time, quit and reopen Taskbar."
+        )
+        .font(.caption)
+        .foregroundStyle(.secondary)
       }
 
       Section("macOS Dock") {
@@ -60,6 +90,9 @@ struct SettingsView: View {
     }
     .formStyle(.grouped)
     .frame(minWidth: 460, minHeight: 420)
+    .onAppear {
+      isScreenRecordingGranted = ScreenRecordingPermission.isGranted
+    }
   }
 
   private var addableApps: [(bundleID: String, name: String)] {

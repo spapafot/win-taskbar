@@ -15,4 +15,7 @@ extension Color {
   /// mode, as Windows 11's Start sits above its taskbar. Chosen by eye, not WinUI tokens.
   static let startMenuBackgroundDark = Color(.sRGB, white: 0x2B / 255)
   static let startMenuBackgroundLight = Color(.sRGB, white: 0xFB / 255)
+
+  /// Windows 11 close-button hover fill (#C42B1C).
+  static let windowsCloseRed = Color(.sRGB, red: 0xC4 / 255, green: 0x2B / 255, blue: 0x1C / 255)
 }

@@ -16,7 +16,11 @@ kept above the bar, so nothing slides underneath it.
   active one. Drag pinned buttons to reorder them.
 - Click to bring an app forward, or to open it if it is pinned and not running. Click the active
   app again to minimize its only window, and once more to bring it back. Apps with several
-  windows show a menu to pick one.
+  windows open a visual window preview popup to pick or close one.
+- Hover over any running app button with open windows to see preview cards above the bar. Click a
+  preview to bring that window forward, or click its close button (or middle-click) to close it.
+  With optional Screen Recording access, previews show live window thumbnails; otherwise they show
+  app icons and window titles.
 - Right-click for the app's windows (Show, Restore, Minimize, Close), Pin or Unpin, Show in
   Finder, Keep Windows Above Taskbar, Hide, Close Window and Quit. Close Window works like the
   windows' close buttons, so apps that live on in the menu bar, such as Docker Desktop, keep
@@ -112,6 +116,8 @@ Right-click an empty part of the bar and choose Settings:
 
 - **Keep windows above taskbar**, and **Pause window adjustment** until Taskbar quits.
 - **Bar height** (36 to 80 pt) and **Icon size** (16 to 48 pt).
+- **Window previews on hover**, plus an optional button to enable live window thumbnails via
+  Screen Recording.
 - **Hide the macOS Dock.** Your own Dock settings come back when you turn this off or quit
   Taskbar.
 - **Apps excluded from window management.**
@@ -119,7 +125,12 @@ Right-click an empty part of the bar and choose Settings:
 ## Permissions and privacy
 
 Taskbar needs Accessibility access to read, move and focus windows, to bring apps forward, and
-to read the Dock's badges. It does not need Screen Recording and makes no network connections.
+to read the Dock's badges. It makes no network connections.
+
+Screen Recording access is optional and never requested automatically: if you enable live window
+thumbnails in Settings (or from the preview popup), Taskbar uses ScreenCaptureKit to snapshot
+windows when you hover their taskbar icons. Without it, hover previews still work using app icons
+and window titles.
 
 Empty Trash asks Finder to empty it, so the first time macOS asks whether Taskbar may control
 Finder. Nothing else uses that permission.

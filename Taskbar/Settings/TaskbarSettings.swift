@@ -14,6 +14,8 @@ final class TaskbarSettings {
     static let iconSize = "iconSize"
     static let excludedBundleIDs = "excludedBundleIDs"
     static let hidesSystemDock = "hidesSystemDock"
+    static let showWindowPreviews = "showWindowPreviews"
+    static let dismissedThumbnailPrompt = "dismissedThumbnailPrompt"
   }
 
   private enum Default {
@@ -43,6 +45,16 @@ final class TaskbarSettings {
     didSet { defaults.set(hidesSystemDock, forKey: Key.hidesSystemDock) }
   }
 
+  /// Shows window previews when hovering over running app buttons on the taskbar.
+  var showWindowPreviews: Bool {
+    didSet { defaults.set(showWindowPreviews, forKey: Key.showWindowPreviews) }
+  }
+
+  /// Hides the one-line "Enable live window thumbnails…" hint inside the preview popup.
+  var dismissedThumbnailPrompt: Bool {
+    didSet { defaults.set(dismissedThumbnailPrompt, forKey: Key.dismissedThumbnailPrompt) }
+  }
+
   /// Temporary. Not persisted, so a relaunch always resumes keeping windows above the bar.
   var isPaused = false
 
@@ -55,12 +67,16 @@ final class TaskbarSettings {
       Key.barHeight: Default.barHeight,
       Key.iconSize: Default.iconSize,
       Key.hidesSystemDock: false,
+      Key.showWindowPreviews: true,
+      Key.dismissedThumbnailPrompt: false,
     ])
     keepWindowsAboveTaskbar = defaults.bool(forKey: Key.keepWindowsAboveTaskbar)
     barHeight = defaults.double(forKey: Key.barHeight).clamped(to: Self.barHeightRange)
     iconSize = defaults.double(forKey: Key.iconSize).clamped(to: Self.iconSizeRange)
     excludedBundleIDs = defaults.stringArray(forKey: Key.excludedBundleIDs) ?? []
     hidesSystemDock = defaults.bool(forKey: Key.hidesSystemDock)
+    showWindowPreviews = defaults.bool(forKey: Key.showWindowPreviews)
+    dismissedThumbnailPrompt = defaults.bool(forKey: Key.dismissedThumbnailPrompt)
   }
 }
 

@@ -71,12 +71,15 @@ final class TaskbarWindowController {
   }
 
   /// Hides the bar on displays that show a full-screen window and shows it everywhere else.
-  func setFullScreenDisplays(_ displayIDs: Set<CGDirectDisplayID>) {
-    guard displayIDs != fullScreenDisplayIDs else { return }
+  /// Returns true when the set of full-screen displays changed.
+  @discardableResult
+  func setFullScreenDisplays(_ displayIDs: Set<CGDirectDisplayID>) -> Bool {
+    guard displayIDs != fullScreenDisplayIDs else { return false }
     fullScreenDisplayIDs = displayIDs
     for (displayID, panel) in panels {
       updateVisibility(of: panel, on: displayID)
     }
+    return true
   }
 
   private func updateVisibility(of panel: TaskbarPanel, on displayID: CGDirectDisplayID) {

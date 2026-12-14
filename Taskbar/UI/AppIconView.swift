@@ -15,10 +15,14 @@ struct AppIconView: View {
   let badge: String?
   let metrics: TaskbarMetrics
   let apps: TaskbarAppsModel
+  let settings: TaskbarSettings
+  let onHoverChanged: (Bool, TaskbarIconAnchor?) -> Void
 
   @State private var isHovered = false
+  @State private var anchorHandle = TaskbarIconAnchorHandle()
 
   var body: some View {
+    let suppressTooltip = settings.showWindowPreviews && !apps.windows(for: item).isEmpty
     // A tap gesture rather than a Button: Button's mouse tracking competes with `.onDrag`.
     Image(nsImage: icon)
       .resizable()
@@ -28,12 +32,20 @@ struct AppIconView: View {
       // Overhangs the icon's top-right corner, as on the Dock; the button's padding has room.
       .overlay(alignment: .topTrailing) { badgeView.offset(x: 6, y: -4) }
       .frame(width: metrics.buttonWidth, height: metrics.buttonHeight)
-      .background(RoundedRectangle(cornerRadius: 4).fill(backgroundFill))
+      .background {
+        ZStack {
+          WindowAnchorView(handle: anchorHandle)
+          RoundedRectangle(cornerRadius: 4).fill(backgroundFill)
+        }
+      }
       .overlay(alignment: .bottom) { indicator }
       .contentShape(Rectangle())
-      .onTapGesture { apps.click(item) }
-      .onHover { isHovered = $0 }
-      .help(item.name)
+      .onTapGesture { apps.click(item, anchor: anchorHandle.currentAnchor) }
+      .onHover { hovering in
+        isHovered = hovering
+        onHoverChanged(hovering, anchorHandle.currentAnchor)
+      }
+      .help(suppressTooltip ? "" : item.name)
       .contextMenu { menu }
       .accessibilityElement(children: .ignore)
       .accessibilityAddTraits(.isButton)

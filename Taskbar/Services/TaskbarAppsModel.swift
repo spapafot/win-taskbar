@@ -24,6 +24,10 @@ final class TaskbarAppsModel {
 
   /// Set by AppDelegate; it forwards to the engine while one is running.
   @ObservationIgnored var performWindowAction: WindowActionPerformer?
+  /// Opens or toggles the window preview strip when clicking an app with several windows.
+  @ObservationIgnored var onChooseWindows: ((TaskbarItem, TaskbarIconAnchor?) -> Void)?
+  /// Dismisses any open window preview before running a single-window or launch action.
+  @ObservationIgnored var onDismissPreview: (() -> Void)?
 
   @ObservationIgnored private let pinnedStore: PinnedAppsStore
   @ObservationIgnored private let launcher: ApplicationLauncher
@@ -103,8 +107,8 @@ final class TaskbarAppsModel {
   // MARK: Actions
 
   /// Left click: one window comes forward, or is minimized when it already is in front;
-  /// several open the chooser; none (or no window list) opens the app like the Dock.
-  func click(_ item: TaskbarItem) {
+  /// several toggle the window preview; none (or no window list) opens the app like the Dock.
+  func click(_ item: TaskbarItem, anchor: TaskbarIconAnchor? = nil) {
     let action = TaskbarWindowList.clickAction(
       for: item,
       windows: windows(for: item),
@@ -114,18 +118,16 @@ final class TaskbarAppsModel {
     Log.apps.debug("Click on \(item.name, privacy: .public): \(summary, privacy: .public)")
     switch action {
     case .open:
+      onDismissPreview?()
       launcher.open(item)
     case .focus(let window):
+      onDismissPreview?()
       focus(window, of: item)
     case .minimize(let window):
+      onDismissPreview?()
       minimize(window)
-    case .choose(let windows):
-      WindowChooserMenu.present(
-        windows: windows,
-        appName: item.name,
-        onSelect: { [weak self] window in self?.focus(window, of: item) },
-        onShowAll: { [weak self] in self?.launcher.open(item) }
-      )
+    case .choose:
+      onChooseWindows?(item, anchor)
     }
   }
 

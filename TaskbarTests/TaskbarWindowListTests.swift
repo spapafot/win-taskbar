@@ -6,6 +6,7 @@ import Testing
 private func diagnostic(
   id: Int,
   pid: pid_t,
+  cgWindowID: CGWindowID? = nil,
   title: String = "Window",
   subrole: String? = "AXStandardWindow",
   isMinimized: Bool = false,
@@ -15,6 +16,7 @@ private func diagnostic(
   WindowDiagnostic(
     id: WindowID(rawValue: id),
     pid: pid,
+    cgWindowID: cgWindowID,
     appName: "App",
     bundleIdentifier: "com.app",
     title: title,
@@ -38,6 +40,7 @@ private func diagnostic(
 private func window(
   id: Int,
   pid: pid_t = 10,
+  cgWindowID: CGWindowID? = nil,
   title: String = "Window",
   isMinimized: Bool = false,
   canMinimize: Bool = true
@@ -45,6 +48,7 @@ private func window(
   TaskbarWindow(
     id: WindowID(rawValue: id),
     pid: pid,
+    cgWindowID: cgWindowID,
     title: title,
     isMinimized: isMinimized,
     canMinimize: canMinimize,
@@ -77,6 +81,14 @@ struct TaskbarWindowListGroupingTests {
 
     #expect(grouped[10]?.map(\.title) == ["First", "Third"])
     #expect(grouped[20]?.map(\.title) == ["Other app"])
+  }
+
+  @Test func shouldPropagateCGWindowIDToTaskbarWindow() {
+    let diagnostics = [diagnostic(id: 1, pid: 10, cgWindowID: 4242, title: "Main")]
+
+    let grouped = TaskbarWindowList.group(diagnostics)
+
+    #expect(grouped[10]?.first?.cgWindowID == 4242)
   }
 
   @Test func shouldLeaveOutPanelsSheetsAndDialogs() {

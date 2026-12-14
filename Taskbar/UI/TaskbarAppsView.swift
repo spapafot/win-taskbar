@@ -5,7 +5,9 @@ import UniformTypeIdentifiers
 /// they do not fit instead of shrinking the icons. Pinned apps reorder by dragging.
 struct TaskbarAppsView: View {
   let apps: TaskbarAppsModel
+  let settings: TaskbarSettings
   let metrics: TaskbarMetrics
+  let previewController: WindowPreviewController
 
   @State private var draggedID: String?
 
@@ -24,6 +26,7 @@ struct TaskbarAppsView: View {
           iconView(item)
             .onDrag {
               draggedID = item.id
+              previewController.dismiss()
               return NSItemProvider(object: item.id as NSString)
             }
             .onDrop(
@@ -47,7 +50,15 @@ struct TaskbarAppsView: View {
       icon: apps.icon(for: item),
       badge: apps.badge(for: item),
       metrics: metrics,
-      apps: apps
+      apps: apps,
+      settings: settings,
+      onHoverChanged: { hovering, anchor in
+        if hovering {
+          previewController.hoverEntered(item: item, anchor: anchor)
+        } else {
+          previewController.hoverExited(item: item)
+        }
+      }
     )
   }
 }

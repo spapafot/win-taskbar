@@ -1,5 +1,6 @@
 import ApplicationServices
 import CoreGraphics
+import Darwin
 import os
 
 /// A failed AX call. Stores the raw code so it can cross threads and be shown in diagnostics.
@@ -65,6 +66,30 @@ nonisolated enum AXClient {
   ]
 
   private static let frameAttributeNames: [String] = [kAXPositionAttribute, kAXSizeAttribute]
+
+  private typealias AXUIElementGetWindowFunction = @convention(c) (
+    AXUIElement, UnsafeMutablePointer<CGWindowID>
+  ) -> AXError
+
+  private static let getWindowFunction: AXUIElementGetWindowFunction? = {
+    // RTLD_DEFAULT, which Swift does not import: search every loaded image.
+    let allLoadedImages = UnsafeMutableRawPointer(bitPattern: -2)
+    guard let symbol = dlsym(allLoadedImages, "_AXUIElementGetWindow") else {
+      Log.ax.notice("_AXUIElementGetWindow unavailable; window thumbnails will match by frame")
+      return nil
+    }
+    return unsafeBitCast(symbol, to: AXUIElementGetWindowFunction.self)
+  }()
+
+  /// WindowServer id for an AX window, via the private `_AXUIElementGetWindow` function looked up
+  /// at run time so a future macOS without it still launches and falls back to frame matching.
+  static func cgWindowID(of window: AXUIElement) -> CGWindowID? {
+    guard let getWindowFunction else { return nil }
+    var windowID: CGWindowID = kCGNullWindowID
+    let error = getWindowFunction(window, &windowID)
+    guard error == .success, windowID != kCGNullWindowID else { return nil }
+    return windowID
+  }
 
   static func setMessagingTimeout(_ element: AXUIElement, seconds: Float) {
     let error = AXUIElementSetMessagingTimeout(element, seconds)

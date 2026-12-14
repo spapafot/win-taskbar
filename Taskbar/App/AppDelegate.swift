@@ -20,10 +20,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private let systemDock = SystemDockController()
   private let dockBadges = DockBadgeMonitor()
   private let trash = TrashModel()
+  private let thumbnailService = WindowThumbnailService()
   /// The Dock state last applied this session; nil until launch finished.
   private var appliedHidesSystemDock: Bool?
   private var taskbarController: TaskbarWindowController?
   private var taskbarApps: TaskbarAppsModel?
+  private var windowPreview: WindowPreviewController?
   private var startMenu: StartMenuController?
   private var showDesktop: ShowDesktopController?
   private let calendar = FlyoutController(
@@ -60,12 +62,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     dockBadges.onChange = { [weak apps] badges in apps?.updateBadges(badges) }
     startMenu = StartMenuController(apps: apps, actions: actions)
     showDesktop = ShowDesktopController { [weak apps] pid in apps?.bringForward(pid: pid) }
+    let preview = WindowPreviewController(
+      apps: apps,
+      settings: settings,
+      appState: appState,
+      thumbnailService: thumbnailService,
+      canShowHoverPreview: { [weak self] in
+        guard let self else { return false }
+        return !(self.startMenu?.isShown ?? false) && !self.calendar.isShown
+      }
+    )
+    apps.onChooseWindows = { [weak preview] item, anchor in
+      preview?.toggle(for: item, anchor: anchor)
+    }
+    apps.onDismissPreview = { [weak preview] in
+      preview?.dismiss()
+    }
+    windowPreview = preview
     taskbarController = TaskbarWindowController { [appState, settings, trash] in
       TaskbarView(
         appState: appState,
         settings: settings,
         apps: apps,
         trash: trash,
+        previewController: preview,
         actions: actions
       )
     }
@@ -87,6 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   }
 
   func applicationWillTerminate(_ notification: Notification) {
+    windowPreview?.dismiss()
     // The user gets their own Dock back while Taskbar is not running.
     if appliedHidesSystemDock == true {
       systemDock.apply(hidesDock: false)
@@ -154,6 +175,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     guard appState.snapshot != snapshot else { return }
     appState.snapshot = snapshot
     taskbarApps?.updateWindows(from: snapshot)
+    thumbnailService.pruneCache(keeping: Set(snapshot.windows.map(\.id)))
+    windowPreview?.handleWindowsUpdated()
     updateFullScreenDisplays()
   }
 
@@ -171,7 +194,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         fullScreenWindows: fullScreenWindows,
         onScreenWindows: FullScreenDetector.onScreenWindows()
       )
-    taskbarController?.setFullScreenDisplays(displayIDs)
+    if taskbarController?.setFullScreenDisplays(displayIDs) == true {
+      windowPreview?.dismiss()
+    }
   }
 
   private func makeConfiguration() -> WorkAreaConfiguration {
@@ -231,6 +256,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   }
 
   private func handleScreenEvent(_ event: ScreenManager.Event) {
+    windowPreview?.dismiss()
     switch event {
     case .screenParametersChanged, .didWake:
       layoutBars()
@@ -255,6 +281,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       _ = settings.excludedBundleIDs
       _ = settings.barHeight
       _ = settings.hidesSystemDock
+      _ = settings.showWindowPreviews
+      _ = settings.dismissedThumbnailPrompt
     } onChange: { [weak self] in
       DispatchQueue.main.async {
         MainActor.assumeIsolated {
@@ -269,6 +297,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     layoutBars()
     workAreaManager?.update(configuration: makeConfiguration())
     updateSystemDock()
+    if !settings.showWindowPreviews {
+      windowPreview?.dismiss()
+    } else {
+      windowPreview?.refreshLayoutForSettingsChange()
+    }
   }
 
   /// Acts only when the setting changes, so a Dock the user brought back with Cmd-Option-D is
@@ -294,9 +327,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   private func makeActions() -> TaskbarActions {
     TaskbarActions(
-      toggleStartMenu: { [weak self] in self?.startMenu?.toggle() },
-      showDesktop: { [weak self] in self?.showDesktop?.toggle() },
-      toggleCalendar: { [weak self] in self?.calendar.toggle() },
+      toggleStartMenu: { [weak self] in
+        self?.windowPreview?.dismiss()
+        self?.startMenu?.toggle()
+      },
+      showDesktop: { [weak self] in
+        self?.windowPreview?.dismiss()
+        self?.showDesktop?.toggle()
+      },
+      toggleCalendar: { [weak self] in
+        self?.windowPreview?.dismiss()
+        self?.calendar.toggle()
+      },
       openDiagnostics: { [weak self] in self?.showDiagnostics() },
       openSettings: { [weak self] in self?.showSettings() },
       togglePause: { [weak self] in self?.settings.isPaused.toggle() },

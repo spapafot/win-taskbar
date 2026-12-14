@@ -9,6 +9,7 @@ struct TaskbarView: View {
   let settings: TaskbarSettings
   let apps: TaskbarAppsModel
   let trash: TrashModel
+  let previewController: WindowPreviewController
   let actions: TaskbarActions
 
   @Environment(\.colorScheme) private var colorScheme
@@ -18,7 +19,12 @@ struct TaskbarView: View {
     HStack(spacing: 0) {
       HStack(spacing: 4) {
         StartButtonView(metrics: metrics, actions: actions)
-        TaskbarAppsView(apps: apps, metrics: metrics)
+        TaskbarAppsView(
+          apps: apps,
+          settings: settings,
+          metrics: metrics,
+          previewController: previewController
+        )
         SystemTrayView(appState: appState, trash: trash, actions: actions)
       }
       .padding(.leading, 6)
